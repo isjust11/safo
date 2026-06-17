@@ -6,8 +6,9 @@ description: Safe Folio Flutter Workflow — quy trình phát triển, bảo m�
 ## Trước khi code
 
 1. Đọc [AGENTS.md](../AGENTS.md) — xác nhận **phase hiện tại**.
-2. Đọc checklist phase trong [safe-folio-roadmap.md](../plans/safe-folio-roadmap.md).
-3. Tuân thủ [flutter-standard SKILL](../skills/flutter-standard/SKILL.md).
+2. Mở **plan chi tiết phase** tương ứng trong `plans/phase-0X-*.md`.
+3. Đọc checklist tổng quan trong [safe-folio-roadmap.md](../plans/safe-folio-roadmap.md).
+4. Tuân thủ [flutter-standard SKILL](../skills/flutter-standard/SKILL.md).
 
 ## 1. Chuẩn bị môi trường
 
@@ -88,5 +89,6 @@ flutter build ipa --release
 
 Sau khi hoàn thành task:
 
-1. Đánh dấu `[x]` trong `safe-folio-roadmap.md`
-2. Cập nhật **Phase** trong `AGENTS.md`
+1. Đánh dấu `[x]` trong file `phase-0X-*.md` tương ứng
+2. Cập nhật bảng **Tiến độ tổng hợp** trong `safe-folio-roadmap.md`
+3. Cập nhật **Phase** trong `AGENTS.md`
