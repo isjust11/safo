@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Safe Folio uses Face ID to unlock your document vault quickly.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Safe Folio needs photo access to add documents to your vault.</string>
 </dict>
 </plist>

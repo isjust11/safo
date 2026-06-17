@@ -28,7 +28,7 @@
 
 > Cập nhật dòng này khi hoàn thành từng phase.
 
-**Phase:** `1 — Core Bảo mật & Database` (Tuần 1–2)
+**Phase:** `2 — UI & Scanner` (Tuần 3–4)
 
 ## Cấu trúc thư mục mục tiêu
 

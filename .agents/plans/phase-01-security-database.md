@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Thời gian** | Tuần 1–2 |
-| **Trạng thái** | `chưa bắt đầu` ← cập nhật: `đang làm` / `hoàn thành` |
+| **Trạng thái** | `hoàn thành` |
 | **Phụ thuộc** | Không (phase đầu tiên) |
 | **Chặn phase tiếp** | Phase 2 cần vault CRUD + unlock flow hoạt động |
 
@@ -15,12 +15,12 @@ Xây nền móng bảo mật với **kiến trúc khóa phân tầng**: PIN làm
 
 ## Deliverable cuối phase
 
-- [ ] User setup PIN + bật sinh trắc học → unlock nhanh bằng Face ID / vân tay
-- [ ] Unlock bằng PIN vẫn hoạt động (fallback)
-- [ ] File lưu dạng `.enc`, metadata trong Isar encrypted bằng `VaultDataKey`
-- [ ] Export được `recovery_blob` (format phase 3 dùng cho cloud) — decrypt được bằng PIN trên máy mới
-- [ ] Lock app → không truy cập được dữ liệu
-- [ ] Unit test crypto + key hierarchy pass
+- [x] User setup PIN + bật sinh trắc học → unlock nhanh bằng Face ID / vân tay
+- [x] Unlock bằng PIN vẫn hoạt động (fallback)
+- [x] File lưu dạng `.enc`, metadata trong Isar encrypted bằng `VaultDataKey` (field-level — Isar 3.1 OSS không có `encryptionKey`)
+- [x] Export được `recovery_blob` (format phase 3 dùng cho cloud) — decrypt được bằng PIN trên máy mới
+- [x] Lock app → không truy cập được dữ liệu
+- [x] Unit test crypto + key hierarchy pass
 
 ---
 
