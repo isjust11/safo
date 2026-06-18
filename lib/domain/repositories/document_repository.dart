@@ -15,4 +15,5 @@ abstract class DocumentRepository {
   Future<List<DocumentEntity>> getAll();
   Stream<List<DocumentEntity>> watchAll();
   Future<Uint8List> decryptFile(String uuid);
+  Future<Uint8List?> decryptThumb(String uuid);
 }

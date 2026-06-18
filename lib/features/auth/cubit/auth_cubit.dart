@@ -116,6 +116,16 @@ class AuthCubit extends Cubit<AuthUiState> {
     emit(state.copyWith(biometricEnabled: true));
   }
 
+  Future<void> wipeAll() async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    await _keySessionManager.wipeVaultData();
+    emit(state.copyWith(
+      isLoading: false,
+      authState: core.AuthState.setupRequired,
+      clearError: true,
+    ));
+  }
+
   Future<void> changePin(String oldPin, String newPin) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {

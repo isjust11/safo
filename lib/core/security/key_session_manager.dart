@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:safo/core/constants/app_constants.dart';
 import 'package:safo/core/crypto/key_hierarchy.dart';
 import 'package:safo/core/crypto/pbkdf2_service.dart';
@@ -45,7 +47,7 @@ class KeySessionManager with WidgetsBindingObserver {
   Uint8List? _vaultDataKey;
   Uint8List? _recoveryKey;
   Timer? _autoLockTimer;
-  final int _autoLockSeconds = AppConstants.defaultAutoLockSeconds;
+  int _autoLockSeconds = AppConstants.defaultAutoLockSeconds;
   bool _observerRegistered = false;
 
   AuthState get authState => _authState;
@@ -198,6 +200,25 @@ class KeySessionManager with WidgetsBindingObserver {
         _registerLifecycleObserver();
       },
     );
+  }
+
+  void setAutoLockSeconds(int seconds) {
+    _autoLockSeconds = seconds.clamp(30, 300);
+  }
+
+  Future<void> wipeVaultData() async {
+    lock();
+    await _secureStorage.clearAll();
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      for (final sub in [AppConstants.vaultFilesDir, AppConstants.vaultThumbsDir]) {
+        final folder = Directory('${dir.path}/$sub');
+        if (await folder.exists()) await folder.delete(recursive: true);
+      }
+    } catch (_) {
+      // Best-effort — if deletion fails the keys are already gone
+    }
+    _authState = AuthState.setupRequired;
   }
 
   void lock() {

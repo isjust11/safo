@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:safo/core/crypto/aes_service.dart';
@@ -13,17 +15,28 @@ import 'package:safo/data/local/isar_service.dart';
 import 'package:safo/data/repositories/document_repository_impl.dart';
 import 'package:safo/domain/repositories/document_repository.dart';
 import 'package:safo/features/auth/cubit/auth_cubit.dart';
+import 'package:safo/features/scan/domain/document_scanner_service.dart';
+import 'package:safo/features/scan/services/fake_document_scanner.dart';
+import 'package:safo/features/scan/services/image_picker_scanner.dart';
+import 'package:safo/features/scan/services/ml_kit_document_scanner.dart';
+import 'package:safo/features/settings/cubit/settings_cubit.dart';
+import 'package:safo/features/vault/cubit/vault_cubit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final getIt = GetIt.instance;
 
 Future<void> configureDependencies() async {
+  // Core
   getIt.registerLazySingleton(Pbkdf2Service.new);
   getIt.registerLazySingleton(AesService.new);
   getIt.registerLazySingleton(() => KeyHierarchy(getIt<AesService>()));
   getIt.registerLazySingleton(SecureStorageService.new);
   getIt.registerLazySingleton(() => LocalAuthAdapter(LocalAuthentication()));
   getIt.registerLazySingleton(
-    () => BiometricKeyService(getIt<SecureStorageService>(), getIt<LocalAuthAdapter>()),
+    () => BiometricKeyService(
+      getIt<SecureStorageService>(),
+      getIt<LocalAuthAdapter>(),
+    ),
   );
   getIt.registerLazySingleton(IsarService.new);
   getIt.registerLazySingleton(() => FileEncryptionService(getIt<AesService>()));
@@ -43,6 +56,8 @@ Future<void> configureDependencies() async {
       recoveryExportService: getIt<RecoveryExportService>(),
     ),
   );
+
+  // Data
   getIt.registerLazySingleton<DocumentRepository>(
     () => DocumentRepositoryImpl(
       getIt<IsarService>(),
@@ -50,10 +65,35 @@ Future<void> configureDependencies() async {
       getIt<FieldEncryptionService>(),
     ),
   );
+
+  // Shared preferences (needed synchronously in router/onboarding)
+  final prefs = await SharedPreferences.getInstance();
+  getIt.registerSingleton<SharedPreferences>(prefs);
+
+  // Scanner — platform-conditional
+  getIt.registerLazySingleton<DocumentScannerService>(() {
+    if (Platform.isAndroid) return MlKitDocumentScanner();
+    if (Platform.isIOS) return ImagePickerScanner();
+    return const FakeDocumentScanner();
+  });
+
+  // Feature cubits (registerFactory so each BlocProvider gets a fresh instance)
   getIt.registerFactory(
     () => AuthCubit(
       getIt<KeySessionManager>(),
       getIt<BiometricKeyService>(),
+      getIt<SecureStorageService>(),
+    ),
+  );
+
+  getIt.registerFactory(
+    () => VaultCubit(getIt<DocumentRepository>()),
+  );
+
+  getIt.registerFactory(
+    () => SettingsCubit(
+      getIt<SharedPreferences>(),
+      getIt<KeySessionManager>(),
       getIt<SecureStorageService>(),
     ),
   );

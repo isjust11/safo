@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
 import 'package:safo/core/constants/app_constants.dart';
 import 'package:safo/core/security/field_encryption_service.dart';
 import 'package:safo/core/security/file_encryption_service.dart';
@@ -30,7 +31,18 @@ class DocumentRepositoryImpl implements DocumentRepository {
   }) async {
     final id = _uuid.v4();
     final relativePath = '${AppConstants.vaultFilesDir}/$id.enc';
-    final savedPath = await _fileEncryptionService.saveEncryptedFile(fileBytes, relativePath);
+    final savedPath =
+        await _fileEncryptionService.saveEncryptedFile(fileBytes, relativePath);
+
+    final thumbBytes = await _generateThumbnail(fileBytes);
+    String? savedThumbPath;
+    if (thumbBytes != null) {
+      final thumbRelativePath = '${AppConstants.vaultThumbsDir}/${id}_thumb.enc';
+      savedThumbPath = await _fileEncryptionService.saveEncryptedFile(
+        thumbBytes,
+        thumbRelativePath,
+      );
+    }
 
     final now = DateTime.now();
     final entity = DocumentEntity()
@@ -39,7 +51,8 @@ class DocumentRepositoryImpl implements DocumentRepository {
       ..type = type
       ..createdAt = now
       ..updatedAt = now
-      ..encryptedFilePath = savedPath;
+      ..encryptedFilePath = savedPath
+      ..encryptedThumbPath = savedThumbPath;
 
     final inserted = await _isarService.documentDao.insert(entity);
     return _decryptEntity(inserted);
@@ -59,17 +72,13 @@ class DocumentRepositoryImpl implements DocumentRepository {
     final filePath = entity.encryptedFilePath;
     if (filePath != null) {
       final file = File(filePath);
-      if (await file.exists()) {
-        await file.delete();
-      }
+      if (await file.exists()) await file.delete();
     }
 
     final thumbPath = entity.encryptedThumbPath;
     if (thumbPath != null) {
       final thumb = File(thumbPath);
-      if (await thumb.exists()) {
-        await thumb.delete();
-      }
+      if (await thumb.exists()) await thumb.delete();
     }
 
     await _isarService.documentDao.delete(uuid);
@@ -97,11 +106,35 @@ class DocumentRepositoryImpl implements DocumentRepository {
     return _fileEncryptionService.readEncryptedFile(entity.encryptedFilePath!);
   }
 
+  @override
+  Future<Uint8List?> decryptThumb(String uuid) async {
+    final entity = await _isarService.documentDao.getByUuid(uuid);
+    if (entity == null || entity.encryptedThumbPath == null) return null;
+    try {
+      return await _fileEncryptionService
+          .readEncryptedFile(entity.encryptedThumbPath!);
+    } catch (_) {
+      return null;
+    }
+  }
+
   DocumentEntity _decryptEntity(DocumentEntity entity) {
     entity.title = _fieldEncryptionService.decryptString(entity.title);
     if (entity.metadataJson != null) {
-      entity.metadataJson = _fieldEncryptionService.decryptString(entity.metadataJson!);
+      entity.metadataJson =
+          _fieldEncryptionService.decryptString(entity.metadataJson!);
     }
     return entity;
+  }
+
+  Future<Uint8List?> _generateThumbnail(Uint8List fileBytes) async {
+    try {
+      final decoded = img.decodeImage(fileBytes);
+      if (decoded == null) return null;
+      final thumb = img.copyResize(decoded, width: 200);
+      return Uint8List.fromList(img.encodeJpg(thumb, quality: 75));
+    } catch (_) {
+      return null;
+    }
   }
 }
