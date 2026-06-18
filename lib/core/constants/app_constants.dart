@@ -11,6 +11,8 @@ class AppConstants {
 
   static const String backupMagic = 'SFV1';
   static const int backupVersion = 1;
+  static const String backupFilePrefix = 'safefolio_backup_v1_';
+  static const int maxCloudBackups = 3;
 
   static const String vaultFilesDir = 'vault/files';
   static const String vaultThumbsDir = 'vault/thumbs';

@@ -1,5 +1,6 @@
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:safo/data/local/dao/app_settings_dao.dart';
 import 'package:safo/data/local/dao/document_dao.dart';
 import 'package:safo/data/local/schemas/app_settings_entity.dart';
 import 'package:safo/data/local/schemas/document_entity.dart';
@@ -7,6 +8,9 @@ import 'package:safo/data/local/schemas/document_entity.dart';
 class IsarService {
   Isar? _isar;
   late DocumentDao documentDao;
+  late AppSettingsDao appSettingsDao;
+
+  Isar? get isar => _isar;
 
   bool get isOpen => _isar?.isOpen ?? false;
 
@@ -22,6 +26,7 @@ class IsarService {
       name: 'vault',
     );
     documentDao = DocumentDao(_isar!);
+    appSettingsDao = AppSettingsDao(_isar!);
     await _ensureSettings();
   }
 

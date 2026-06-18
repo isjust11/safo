@@ -72,14 +72,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _SectionHeader(label: 'Dữ liệu'),
               _SettingsCard(
                 children: [
-                  _InfoTile(
+                  _ActionTile(
                     icon: Icons.cloud_upload_outlined,
                     title: 'Sao lưu đám mây',
-                    subtitle: 'Sắp có — Phase 3',
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: AppColors.textSecondary,
-                    ),
+                    onTap: () => context.push('/settings/backup'),
                   ),
                   const Divider(),
                   _ActionTile(

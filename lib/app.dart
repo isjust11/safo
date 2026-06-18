@@ -9,6 +9,8 @@ import 'package:safo/features/auth/cubit/auth_cubit.dart';
 import 'package:safo/features/auth/screens/setup_pin_screen.dart';
 import 'package:safo/features/auth/screens/splash_screen.dart';
 import 'package:safo/features/auth/screens/unlock_pin_screen.dart';
+import 'package:safo/features/backup/cubit/backup_cubit.dart';
+import 'package:safo/features/backup/screens/backup_settings_screen.dart';
 import 'package:safo/features/onboarding/screens/onboarding_screen.dart';
 import 'package:safo/features/scan/cubit/scan_cubit.dart';
 import 'package:safo/features/scan/domain/capture_mode.dart';
@@ -121,6 +123,13 @@ class _SafoAppState extends State<SafoApp> {
             builder: (_, _) => BlocProvider(
               create: (_) => getIt<SettingsCubit>(),
               child: const SettingsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/settings/backup',
+            builder: (_, _) => BlocProvider(
+              create: (_) => getIt<BackupCubit>(),
+              child: const BackupSettingsScreen(),
             ),
           ),
           // Scan sub-routes share a single ScanCubit via their own ShellRoute

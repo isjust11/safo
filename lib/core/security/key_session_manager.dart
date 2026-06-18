@@ -52,6 +52,8 @@ class KeySessionManager with WidgetsBindingObserver {
 
   AuthState get authState => _authState;
 
+  bool get isUnlocked => _authState == AuthState.unlocked;
+
   Uint8List get vaultDataKey {
     final key = _vaultDataKey;
     if (key == null) {
@@ -184,6 +186,9 @@ class KeySessionManager with WidgetsBindingObserver {
       fileEncryptionService: _fileEncryptionService,
     );
   }
+
+  Future<void> clearBiometricAfterRestore() =>
+      _biometricKeyService.deleteBiometricWrap();
 
   Future<void> importRecoveryBackup(Uint8List backupEnc, String pin) {
     return _recoveryExportService.restoreFromBackupEnc(

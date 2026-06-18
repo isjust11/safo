@@ -15,6 +15,13 @@ import 'package:safo/data/local/isar_service.dart';
 import 'package:safo/data/repositories/document_repository_impl.dart';
 import 'package:safo/domain/repositories/document_repository.dart';
 import 'package:safo/features/auth/cubit/auth_cubit.dart';
+import 'package:safo/features/backup/cubit/backup_cubit.dart';
+import 'package:safo/features/backup/data/auto_backup_scheduler.dart';
+import 'package:safo/features/backup/data/backup_bundle_builder.dart';
+import 'package:safo/features/backup/data/backup_bundle_restorer.dart';
+import 'package:safo/features/backup/data/backup_repository_impl.dart';
+import 'package:safo/features/backup/domain/backup_repository.dart';
+import 'package:safo/features/backup/domain/cloud_storage_provider.dart';
 import 'package:safo/features/scan/domain/document_scanner_service.dart';
 import 'package:safo/features/scan/domain/document_import_service.dart';
 import 'package:safo/features/scan/services/fake_document_scanner.dart';
@@ -83,6 +90,33 @@ Future<void> configureDependencies() async {
     return const FakeDocumentScanner();
   });
 
+  getIt.registerLazySingleton<CloudStorageProvider>(
+    CloudStorageProvider.forPlatform,
+  );
+
+  getIt.registerLazySingleton(
+    () => BackupBundleBuilder(getIt<KeySessionManager>()),
+  );
+
+  getIt.registerLazySingleton(
+    () => BackupBundleRestorer(
+      getIt<KeySessionManager>(),
+      getIt<BiometricKeyService>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<BackupRepository>(
+    () => BackupRepositoryImpl(
+      keySessionManager: getIt<KeySessionManager>(),
+      isarService: getIt<IsarService>(),
+      bundleBuilder: getIt<BackupBundleBuilder>(),
+      bundleRestorer: getIt<BackupBundleRestorer>(),
+      cloudProvider: getIt<CloudStorageProvider>(),
+    ),
+  );
+
+  getIt.registerLazySingleton(AutoBackupScheduler.new);
+
   // Feature cubits (registerFactory so each BlocProvider gets a fresh instance)
   getIt.registerFactory(
     () => AuthCubit(
@@ -94,6 +128,10 @@ Future<void> configureDependencies() async {
 
   getIt.registerFactory(
     () => VaultCubit(getIt<DocumentRepository>()),
+  );
+
+  getIt.registerFactory(
+    () => BackupCubit(getIt<BackupRepository>()),
   );
 
   getIt.registerFactory(
