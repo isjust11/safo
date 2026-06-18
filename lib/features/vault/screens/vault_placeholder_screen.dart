@@ -89,7 +89,7 @@ class VaultPlaceholderScreen extends StatelessWidget {
     await repository.create(
       title: image.name,
       type: DocumentType.other,
-      fileBytes: bytes,
+      frontBytes: bytes,
     );
   }
 

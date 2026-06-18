@@ -16,7 +16,9 @@ import 'package:safo/data/repositories/document_repository_impl.dart';
 import 'package:safo/domain/repositories/document_repository.dart';
 import 'package:safo/features/auth/cubit/auth_cubit.dart';
 import 'package:safo/features/scan/domain/document_scanner_service.dart';
+import 'package:safo/features/scan/domain/document_import_service.dart';
 import 'package:safo/features/scan/services/fake_document_scanner.dart';
+import 'package:safo/features/scan/services/file_picker_import_service.dart';
 import 'package:safo/features/scan/services/image_picker_scanner.dart';
 import 'package:safo/features/scan/services/ml_kit_document_scanner.dart';
 import 'package:safo/features/settings/cubit/settings_cubit.dart';
@@ -69,6 +71,10 @@ Future<void> configureDependencies() async {
   // Shared preferences (needed synchronously in router/onboarding)
   final prefs = await SharedPreferences.getInstance();
   getIt.registerSingleton<SharedPreferences>(prefs);
+
+  getIt.registerLazySingleton<DocumentImportService>(
+    FilePickerImportService.new,
+  );
 
   // Scanner — platform-conditional
   getIt.registerLazySingleton<DocumentScannerService>(() {

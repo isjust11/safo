@@ -23,5 +23,7 @@ class DocumentEntity {
 
   String? encryptedFilePath;
   String? encryptedThumbPath;
+  String? encryptedBackFilePath;
+  String? encryptedBackThumbPath;
   String? metadataJson;
 }

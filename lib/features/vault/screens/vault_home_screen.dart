@@ -100,9 +100,63 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
 
   Widget _buildFab(BuildContext context) {
     return FloatingActionButton.extended(
-      onPressed: () => context.push('/scan/preview'),
-      icon: const Icon(Icons.document_scanner_outlined),
-      label: const Text('Quét tài liệu'),
+      onPressed: () => _showAddDocumentSheet(context),
+      icon: const Icon(Icons.add),
+      label: const Text('Thêm tài liệu'),
+    );
+  }
+
+  void _showAddDocumentSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.textSecondary.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined,
+                  color: AppColors.accent),
+              title: const Text('Quét tài liệu'),
+              subtitle: const Text(
+                'Dùng camera, tự căn chỉnh góc',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/scan/type');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.file_upload_outlined,
+                  color: AppColors.accent),
+              title: const Text('Import từ file'),
+              subtitle: const Text(
+                'Ảnh JPG/PNG hoặc PDF từ thiết bị',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/import/type');
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+      ),
     );
   }
 

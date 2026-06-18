@@ -11,9 +11,12 @@ import 'package:safo/features/auth/screens/splash_screen.dart';
 import 'package:safo/features/auth/screens/unlock_pin_screen.dart';
 import 'package:safo/features/onboarding/screens/onboarding_screen.dart';
 import 'package:safo/features/scan/cubit/scan_cubit.dart';
+import 'package:safo/features/scan/domain/capture_mode.dart';
+import 'package:safo/features/scan/domain/document_import_service.dart';
 import 'package:safo/features/scan/domain/document_scanner_service.dart';
 import 'package:safo/features/scan/screens/save_document_screen.dart';
 import 'package:safo/features/scan/screens/scan_preview_screen.dart';
+import 'package:safo/features/scan/screens/scan_type_screen.dart';
 import 'package:safo/features/settings/cubit/settings_cubit.dart';
 import 'package:safo/features/settings/screens/settings_screen.dart';
 import 'package:safo/features/vault/cubit/vault_cubit.dart';
@@ -125,11 +128,21 @@ class _SafoAppState extends State<SafoApp> {
             builder: (context, state, child) => BlocProvider(
               create: (_) => ScanCubit(
                 getIt<DocumentScannerService>(),
+                getIt<DocumentImportService>(),
                 getIt<DocumentRepository>(),
               ),
               child: child,
             ),
             routes: [
+              GoRoute(
+                path: '/scan/type',
+                builder: (_, _) => const ScanTypeScreen(),
+              ),
+              GoRoute(
+                path: '/import/type',
+                builder: (_, _) =>
+                    const ScanTypeScreen(captureMode: CaptureMode.import),
+              ),
               GoRoute(
                 path: '/scan/preview',
                 builder: (_, _) => const ScanPreviewScreen(),

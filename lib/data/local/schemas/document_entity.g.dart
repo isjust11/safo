@@ -22,39 +22,49 @@ const DocumentEntitySchema = CollectionSchema(
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
-    r'encryptedFilePath': PropertySchema(
+    r'encryptedBackFilePath': PropertySchema(
       id: 1,
+      name: r'encryptedBackFilePath',
+      type: IsarType.string,
+    ),
+    r'encryptedBackThumbPath': PropertySchema(
+      id: 2,
+      name: r'encryptedBackThumbPath',
+      type: IsarType.string,
+    ),
+    r'encryptedFilePath': PropertySchema(
+      id: 3,
       name: r'encryptedFilePath',
       type: IsarType.string,
     ),
     r'encryptedThumbPath': PropertySchema(
-      id: 2,
+      id: 4,
       name: r'encryptedThumbPath',
       type: IsarType.string,
     ),
     r'metadataJson': PropertySchema(
-      id: 3,
+      id: 5,
       name: r'metadataJson',
       type: IsarType.string,
     ),
     r'title': PropertySchema(
-      id: 4,
+      id: 6,
       name: r'title',
       type: IsarType.string,
     ),
     r'type': PropertySchema(
-      id: 5,
+      id: 7,
       name: r'type',
       type: IsarType.string,
       enumMap: _DocumentEntitytypeEnumValueMap,
     ),
     r'updatedAt': PropertySchema(
-      id: 6,
+      id: 8,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
     r'uuid': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'uuid',
       type: IsarType.string,
     )
@@ -120,6 +130,18 @@ int _documentEntityEstimateSize(
 ) {
   var bytesCount = offsets.last;
   {
+    final value = object.encryptedBackFilePath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.encryptedBackThumbPath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.encryptedFilePath;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -150,13 +172,15 @@ void _documentEntitySerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeDateTime(offsets[0], object.createdAt);
-  writer.writeString(offsets[1], object.encryptedFilePath);
-  writer.writeString(offsets[2], object.encryptedThumbPath);
-  writer.writeString(offsets[3], object.metadataJson);
-  writer.writeString(offsets[4], object.title);
-  writer.writeString(offsets[5], object.type.name);
-  writer.writeDateTime(offsets[6], object.updatedAt);
-  writer.writeString(offsets[7], object.uuid);
+  writer.writeString(offsets[1], object.encryptedBackFilePath);
+  writer.writeString(offsets[2], object.encryptedBackThumbPath);
+  writer.writeString(offsets[3], object.encryptedFilePath);
+  writer.writeString(offsets[4], object.encryptedThumbPath);
+  writer.writeString(offsets[5], object.metadataJson);
+  writer.writeString(offsets[6], object.title);
+  writer.writeString(offsets[7], object.type.name);
+  writer.writeDateTime(offsets[8], object.updatedAt);
+  writer.writeString(offsets[9], object.uuid);
 }
 
 DocumentEntity _documentEntityDeserialize(
@@ -167,16 +191,18 @@ DocumentEntity _documentEntityDeserialize(
 ) {
   final object = DocumentEntity();
   object.createdAt = reader.readDateTime(offsets[0]);
-  object.encryptedFilePath = reader.readStringOrNull(offsets[1]);
-  object.encryptedThumbPath = reader.readStringOrNull(offsets[2]);
+  object.encryptedBackFilePath = reader.readStringOrNull(offsets[1]);
+  object.encryptedBackThumbPath = reader.readStringOrNull(offsets[2]);
+  object.encryptedFilePath = reader.readStringOrNull(offsets[3]);
+  object.encryptedThumbPath = reader.readStringOrNull(offsets[4]);
   object.id = id;
-  object.metadataJson = reader.readStringOrNull(offsets[3]);
-  object.title = reader.readString(offsets[4]);
+  object.metadataJson = reader.readStringOrNull(offsets[5]);
+  object.title = reader.readString(offsets[6]);
   object.type =
-      _DocumentEntitytypeValueEnumMap[reader.readStringOrNull(offsets[5])] ??
+      _DocumentEntitytypeValueEnumMap[reader.readStringOrNull(offsets[7])] ??
           DocumentType.cccd;
-  object.updatedAt = reader.readDateTime(offsets[6]);
-  object.uuid = reader.readString(offsets[7]);
+  object.updatedAt = reader.readDateTime(offsets[8]);
+  object.uuid = reader.readString(offsets[9]);
   return object;
 }
 
@@ -196,14 +222,18 @@ P _documentEntityDeserializeProp<P>(
     case 3:
       return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readString(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 5:
+      return (reader.readStringOrNull(offset)) as P;
+    case 6:
+      return (reader.readString(offset)) as P;
+    case 7:
       return (_DocumentEntitytypeValueEnumMap[
               reader.readStringOrNull(offset)] ??
           DocumentType.cccd) as P;
-    case 6:
+    case 8:
       return (reader.readDateTime(offset)) as P;
-    case 7:
+    case 9:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -617,6 +647,317 @@ extension DocumentEntityQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'encryptedBackFilePath',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'encryptedBackFilePath',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'encryptedBackFilePath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'encryptedBackFilePath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'encryptedBackFilePath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'encryptedBackFilePath',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'encryptedBackFilePath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'encryptedBackFilePath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'encryptedBackFilePath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathMatches(String pattern,
+          {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'encryptedBackFilePath',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'encryptedBackFilePath',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackFilePathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'encryptedBackFilePath',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'encryptedBackThumbPath',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'encryptedBackThumbPath',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'encryptedBackThumbPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'encryptedBackThumbPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'encryptedBackThumbPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'encryptedBackThumbPath',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'encryptedBackThumbPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'encryptedBackThumbPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathContains(String value,
+          {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'encryptedBackThumbPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathMatches(String pattern,
+          {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'encryptedBackThumbPath',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'encryptedBackThumbPath',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterFilterCondition>
+      encryptedBackThumbPathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'encryptedBackThumbPath',
+        value: '',
       ));
     });
   }
@@ -1625,6 +1966,34 @@ extension DocumentEntityQuerySortBy
   }
 
   QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      sortByEncryptedBackFilePath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackFilePath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      sortByEncryptedBackFilePathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackFilePath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      sortByEncryptedBackThumbPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackThumbPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      sortByEncryptedBackThumbPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackThumbPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
       sortByEncryptedFilePath() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'encryptedFilePath', Sort.asc);
@@ -1728,6 +2097,34 @@ extension DocumentEntityQuerySortThenBy
       thenByCreatedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      thenByEncryptedBackFilePath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackFilePath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      thenByEncryptedBackFilePathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackFilePath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      thenByEncryptedBackThumbPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackThumbPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QAfterSortBy>
+      thenByEncryptedBackThumbPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'encryptedBackThumbPath', Sort.desc);
     });
   }
 
@@ -1845,6 +2242,22 @@ extension DocumentEntityQueryWhereDistinct
   }
 
   QueryBuilder<DocumentEntity, DocumentEntity, QDistinct>
+      distinctByEncryptedBackFilePath({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'encryptedBackFilePath',
+          caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QDistinct>
+      distinctByEncryptedBackThumbPath({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'encryptedBackThumbPath',
+          caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DocumentEntity, DocumentEntity, QDistinct>
       distinctByEncryptedFilePath({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'encryptedFilePath',
@@ -1907,6 +2320,20 @@ extension DocumentEntityQueryProperty
   QueryBuilder<DocumentEntity, DateTime, QQueryOperations> createdAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<DocumentEntity, String?, QQueryOperations>
+      encryptedBackFilePathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'encryptedBackFilePath');
+    });
+  }
+
+  QueryBuilder<DocumentEntity, String?, QQueryOperations>
+      encryptedBackThumbPathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'encryptedBackThumbPath');
     });
   }
 

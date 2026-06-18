@@ -1,11 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:safo/data/local/schemas/document_entity.dart';
+import 'package:safo/domain/entities/document_content_type.dart';
+import 'package:safo/domain/entities/document_metadata.dart';
+import 'package:safo/domain/entities/document_side.dart';
+import 'package:safo/domain/entities/document_type.dart';
 import 'package:safo/domain/repositories/document_repository.dart';
 import 'package:safo/features/vault/cubit/vault_cubit.dart';
+import 'package:safo/features/vault/widgets/secure_pdf_viewer.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 import 'package:safo/ui/theme/app_spacing.dart';
 
@@ -18,11 +25,16 @@ class DocumentDetailScreen extends StatefulWidget {
   State<DocumentDetailScreen> createState() => _DocumentDetailScreenState();
 }
 
-class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
+class _DocumentDetailScreenState extends State<DocumentDetailScreen>
+    with SingleTickerProviderStateMixin {
   DocumentEntity? _entity;
-  Uint8List? _imageBytes;
+  Uint8List? _frontBytes;
+  Uint8List? _backBytes;
+  DocumentContentType _frontContentType = DocumentContentType.image;
+  bool _hasBack = false;
   bool _loading = true;
   String? _error;
+  TabController? _tabController;
 
   @override
   void initState() {
@@ -33,15 +45,18 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
 
   @override
   void dispose() {
+    _tabController?.dispose();
     _disableSecureScreen();
-    // zero out image bytes on screen exit
-    if (_imageBytes != null) {
-      for (var i = 0; i < _imageBytes!.length; i++) {
-        _imageBytes![i] = 0;
-      }
-      _imageBytes = null;
-    }
+    _zeroize(_frontBytes);
+    _zeroize(_backBytes);
     super.dispose();
+  }
+
+  void _zeroize(Uint8List? bytes) {
+    if (bytes == null) return;
+    for (var i = 0; i < bytes.length; i++) {
+      bytes[i] = 0;
+    }
   }
 
   Future<void> _loadDocument() async {
@@ -52,13 +67,29 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
         (d) => d.uuid == widget.uuid,
         orElse: () => throw StateError('Not found'),
       );
-      final bytes = await repo.decryptFile(widget.uuid);
+      final front = await repo.decryptFile(widget.uuid);
+      final hasBack = await repo.hasBackSide(widget.uuid);
+      Uint8List? back;
+      if (hasBack) {
+        back = await repo.decryptFile(widget.uuid, side: DocumentSide.back);
+      }
+
+      final metadata = repo.parseMetadata(entity) ??
+          DocumentMetadata.detect(front: front, back: back);
+
       if (mounted) {
         setState(() {
           _entity = entity;
-          _imageBytes = bytes;
+          _frontBytes = front;
+          _backBytes = back;
+          _frontContentType = metadata.frontContentType;
+          _hasBack = hasBack;
           _loading = false;
         });
+        if (hasBack) {
+          _tabController = TabController(length: 2, vsync: this);
+          setState(() {});
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -71,7 +102,6 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
   }
 
   void _enableSecureScreen() {
-    // Prevent screenshots on Android
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
     );
@@ -94,6 +124,18 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
               .titleMedium
               ?.copyWith(color: Colors.white),
         ),
+        bottom: _hasBack && _tabController != null
+            ? TabBar(
+                controller: _tabController,
+                indicatorColor: AppColors.accent,
+                labelColor: AppColors.accent,
+                unselectedLabelColor: Colors.white54,
+                tabs: const [
+                  Tab(text: 'Mặt trước'),
+                  Tab(text: 'Mặt sau'),
+                ],
+              )
+            : null,
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -106,7 +148,7 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
         ],
       ),
       body: _buildBody(),
-      bottomSheet: _entity != null ? _MetadataSheet(entity: _entity!) : null,
+      bottomSheet: _entity != null ? _MetadataSheet(entity: _entity!, hasBack: _hasBack) : null,
     );
   }
 
@@ -125,21 +167,33 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
         ),
       );
     }
-    if (_imageBytes != null) {
-      return Hero(
-        tag: 'doc_${widget.uuid}',
-        child: PhotoView(
-          imageProvider: MemoryImage(_imageBytes!),
-          minScale: PhotoViewComputedScale.contained,
-          maxScale: PhotoViewComputedScale.covered * 4,
-          backgroundDecoration: const BoxDecoration(color: Colors.black),
-          loadingBuilder: (ctx, p) => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent),
+    if (_frontBytes == null) {
+      return const Center(child: Text('Không có dữ liệu'));
+    }
+
+    if (_hasBack && _tabController != null && _backBytes != null) {
+      return TabBarView(
+        controller: _tabController,
+        children: [
+          _FileViewer(
+            bytes: _frontBytes!,
+            contentType: _frontContentType,
+            heroTag: 'doc_${widget.uuid}_front',
           ),
-        ),
+          _FileViewer(
+            bytes: _backBytes!,
+            contentType: DocumentContentType.image,
+            heroTag: 'doc_${widget.uuid}_back',
+          ),
+        ],
       );
     }
-    return const Center(child: Text('Không có dữ liệu'));
+
+    return _FileViewer(
+      bytes: _frontBytes!,
+      contentType: _frontContentType,
+      heroTag: 'doc_${widget.uuid}',
+    );
   }
 
   void _showRenameDialog() {
@@ -207,10 +261,42 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
   }
 }
 
+class _FileViewer extends StatelessWidget {
+  const _FileViewer({
+    required this.bytes,
+    required this.contentType,
+    required this.heroTag,
+  });
+
+  final Uint8List bytes;
+  final DocumentContentType contentType;
+  final String heroTag;
+
+  @override
+  Widget build(BuildContext context) {
+    return Hero(
+      tag: heroTag,
+      child: contentType == DocumentContentType.pdf
+          ? SecurePdfViewer(bytes: bytes)
+          : PhotoView(
+              imageProvider: MemoryImage(bytes),
+              minScale: PhotoViewComputedScale.contained,
+              maxScale: PhotoViewComputedScale.covered * 4,
+              backgroundDecoration:
+                  const BoxDecoration(color: Colors.black),
+              loadingBuilder: (ctx, p) => const Center(
+                child: CircularProgressIndicator(color: AppColors.accent),
+              ),
+            ),
+    );
+  }
+}
+
 class _MetadataSheet extends StatelessWidget {
-  const _MetadataSheet({required this.entity});
+  const _MetadataSheet({required this.entity, required this.hasBack});
 
   final DocumentEntity entity;
+  final bool hasBack;
 
   @override
   Widget build(BuildContext context) {
@@ -225,9 +311,7 @@ class _MetadataSheet extends StatelessWidget {
         color: AppColors.surface.withValues(alpha: 0.95),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         border: Border(
-          top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.08),
-          ),
+          top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
         ),
       ),
       child: Column(
@@ -242,34 +326,14 @@ class _MetadataSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          _MetaRow(
-            label: 'Loại',
-            value: _typeLabel(entity.type.name),
-          ),
-          _MetaRow(
-            label: 'Ngày tạo',
-            value: _formatDate(entity.createdAt),
-          ),
-          _MetaRow(
-            label: 'Cập nhật',
-            value: _formatDate(entity.updatedAt),
-          ),
+          _MetaRow(label: 'Loại', value: entity.type.labelVi),
+          if (hasBack)
+            const _MetaRow(label: 'Số mặt', value: '2 (trước + sau)'),
+          _MetaRow(label: 'Ngày tạo', value: _formatDate(entity.createdAt)),
+          _MetaRow(label: 'Cập nhật', value: _formatDate(entity.updatedAt)),
         ],
       ),
     );
-  }
-
-  String _typeLabel(String typeName) {
-    switch (typeName) {
-      case 'cccd':
-        return 'CCCD / CMND';
-      case 'drivingLicense':
-        return 'Bằng lái xe';
-      case 'passport':
-        return 'Hộ chiếu';
-      default:
-        return 'Khác';
-    }
   }
 
   String _formatDate(DateTime dt) {
@@ -304,10 +368,7 @@ class _MetaRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),

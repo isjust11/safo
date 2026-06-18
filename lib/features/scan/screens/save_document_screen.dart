@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:safo/domain/entities/document_side.dart';
 import 'package:safo/domain/entities/document_type.dart';
 import 'package:safo/features/scan/cubit/scan_cubit.dart';
 import 'package:safo/features/scan/cubit/scan_state.dart';
+import 'package:safo/features/vault/widgets/document_preview_tile.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 import 'package:safo/ui/theme/app_spacing.dart';
 import 'package:safo/ui/widgets/safo_scaffold.dart';
@@ -18,14 +22,22 @@ class SaveDocumentScreen extends StatefulWidget {
 class _SaveDocumentScreenState extends State<SaveDocumentScreen> {
   final _titleController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  DocumentType _selectedType = DocumentType.cccd;
 
-  static const _types = [
-    (DocumentType.cccd, 'CCCD / CMND', Icons.badge_outlined),
-    (DocumentType.drivingLicense, 'Bằng lái xe', Icons.directions_car_outlined),
-    (DocumentType.passport, 'Hộ chiếu', Icons.book_outlined),
-    (DocumentType.other, 'Khác', Icons.folder_outlined),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = context.read<ScanCubit>().state;
+      if (!state.isReadyToSave) {
+        context.go('/scan/preview');
+        return;
+      }
+      if (state.suggestedTitle != null && _titleController.text.isEmpty) {
+        _titleController.text = state.suggestedTitle!;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -50,55 +62,48 @@ class _SaveDocumentScreenState extends State<SaveDocumentScreen> {
           backgroundColor: Colors.transparent,
           title: const Text('Lưu tài liệu'),
         ),
-        body: SingleChildScrollView(
-          padding: EdgeInsets.only(
-            left: AppSpacing.screenPadding,
-            right: AppSpacing.screenPadding,
-            top: kToolbarHeight + MediaQuery.of(context).padding.top + AppSpacing.md,
-            bottom: AppSpacing.xl,
-          ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _PreviewThumbnail(),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'Tên tài liệu',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextFormField(
-                  controller: _titleController,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'VD: CCCD Nguyễn Văn A',
-                  ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên' : null,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'Loại tài liệu',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _TypeSelector(
-                  types: _types,
-                  selected: _selectedType,
-                  onChanged: (t) => setState(() => _selectedType = t),
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                SizedBox(
-                  width: double.infinity,
-                  child: BlocBuilder<ScanCubit, ScanState>(
-                    builder: (context, state) {
-                      final saving = state.step == ScanStep.saving;
-                      return ElevatedButton(
-                        onPressed: saving ? null : _save,
-                        child: saving
+        body: BlocBuilder<ScanCubit, ScanState>(
+          builder: (context, state) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(
+                left: AppSpacing.screenPadding,
+                right: AppSpacing.screenPadding,
+                top: kToolbarHeight +
+                    MediaQuery.of(context).padding.top +
+                    AppSpacing.md,
+                bottom: AppSpacing.xl,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _TypeBadge(typeLabel: state.documentType?.labelVi ?? ''),
+                    const SizedBox(height: AppSpacing.md),
+                    _SidesPreview(state: state),
+                    const SizedBox(height: AppSpacing.xl),
+                    Text(
+                      'Tên tài liệu',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      controller: _titleController,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        hintText: _hintForType(state),
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Vui lòng nhập tên'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: state.step == ScanStep.saving ? null : _save,
+                        child: state.step == ScanStep.saving
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
@@ -108,85 +113,114 @@ class _SaveDocumentScreenState extends State<SaveDocumentScreen> {
                                 ),
                               )
                             : const Text('Lưu & Mã hóa'),
-                      );
-                    },
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
+  }
+
+  String _hintForType(ScanState state) {
+    return switch (state.documentType) {
+      null => 'Tên tài liệu',
+      final t when t.requiresTwoSides => 'VD: ${t.labelVi} Nguyễn Văn A',
+      final t => 'VD: ${t.labelVi}',
+    };
   }
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     context.read<ScanCubit>().saveDocument(
           title: _titleController.text.trim(),
-          type: _selectedType,
         );
   }
 }
 
-class _PreviewThumbnail extends StatelessWidget {
+class _TypeBadge extends StatelessWidget {
+  const _TypeBadge({required this.typeLabel});
+
+  final String typeLabel;
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ScanCubit, ScanState>(
-      builder: (context, state) {
-        if (state.imageBytes == null) return const SizedBox.shrink();
-        return Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-            child: Image.memory(
-              state.imageBytes!,
-              height: 180,
-              fit: BoxFit.cover,
-            ),
-          ),
-        );
-      },
+    return Row(
+      children: [
+        const Icon(Icons.label_outline, size: 16, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Text(
+          typeLabel,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+        ),
+      ],
     );
   }
 }
 
-class _TypeSelector extends StatelessWidget {
-  const _TypeSelector({
-    required this.types,
-    required this.selected,
-    required this.onChanged,
-  });
+class _SidesPreview extends StatelessWidget {
+  const _SidesPreview({required this.state});
 
-  final List<(DocumentType, String, IconData)> types;
-  final DocumentType selected;
-  final ValueChanged<DocumentType> onChanged;
+  final ScanState state;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: types.map((t) {
-        final (type, label, icon) = t;
-        final isSelected = selected == type;
-        return ChoiceChip(
-          label: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: isSelected ? AppColors.accent : AppColors.textSecondary),
-              const SizedBox(width: 6),
-              Text(label),
-            ],
+    final front = state.frontBytes;
+    if (front == null) return const SizedBox.shrink();
+
+    if (state.requiresTwoSides && state.backBytes != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: _ThumbTile(
+              label: DocumentSide.front.labelVi,
+              bytes: front,
+            ),
           ),
-          selected: isSelected,
-          onSelected: (_) => onChanged(type),
-          selectedColor: AppColors.accent.withValues(alpha: 0.15),
-          labelStyle: TextStyle(
-            color: isSelected ? AppColors.accent : AppColors.textSecondary,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: _ThumbTile(
+              label: DocumentSide.back.labelVi,
+              bytes: state.backBytes!,
+            ),
           ),
-        );
-      }).toList(),
+        ],
+      );
+    }
+
+    return Center(
+      child: _ThumbTile(label: DocumentSide.front.labelVi, bytes: front),
+    );
+  }
+}
+
+class _ThumbTile extends StatelessWidget {
+  const _ThumbTile({required this.label, required this.bytes});
+
+  final String label;
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.accent,
+              ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          child: DocumentPreviewTile(bytes: bytes, height: 140),
+        ),
+      ],
     );
   }
 }

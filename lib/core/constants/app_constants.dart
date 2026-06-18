@@ -14,4 +14,7 @@ class AppConstants {
 
   static const String vaultFilesDir = 'vault/files';
   static const String vaultThumbsDir = 'vault/thumbs';
+
+  /// Giới hạn file import (20 MB).
+  static const int maxImportFileBytes = 20 * 1024 * 1024;
 }

@@ -43,6 +43,8 @@ class RecoveryExportService {
             'updatedAt': doc.updatedAt.toIso8601String(),
             'encryptedFilePath': doc.encryptedFilePath,
             'encryptedThumbPath': doc.encryptedThumbPath,
+            'encryptedBackFilePath': doc.encryptedBackFilePath,
+            'encryptedBackThumbPath': doc.encryptedBackThumbPath,
             'metadataJson': doc.metadataJson,
           },
         )
@@ -63,12 +65,26 @@ class RecoveryExportService {
 
     for (final doc in documents) {
       final filePath = doc.encryptedFilePath;
-      if (filePath == null) continue;
-      final file = File(filePath);
-      if (!await file.exists()) continue;
-      final bytes = await file.readAsBytes();
-      final relative = 'files/${doc.uuid}.enc';
-      archive.addFile(ArchiveFile(relative, bytes.length, bytes));
+      if (filePath != null) {
+        final file = File(filePath);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          archive.addFile(
+            ArchiveFile('files/${doc.uuid}.enc', bytes.length, bytes),
+          );
+        }
+      }
+
+      final backPath = doc.encryptedBackFilePath;
+      if (backPath != null) {
+        final backFile = File(backPath);
+        if (await backFile.exists()) {
+          final bytes = await backFile.readAsBytes();
+          archive.addFile(
+            ArchiveFile('files/${doc.uuid}_back.enc', bytes.length, bytes),
+          );
+        }
+      }
     }
 
     final encoded = ZipEncoder().encode(archive);
@@ -146,6 +162,18 @@ class RecoveryExportService {
         );
       }
 
+      final backArchivePath = 'files/${uuid}_back.enc';
+      final backEntry =
+          archive.files.where((f) => f.name == backArchivePath).firstOrNull;
+      String? savedBackPath;
+      if (backEntry != null) {
+        final relativePath = '${AppConstants.vaultFilesDir}/${uuid}_back.enc';
+        savedBackPath = await fileEncryptionService.saveRawEncryptedFile(
+          Uint8List.fromList(backEntry.content),
+          relativePath,
+        );
+      }
+
       final entity = DocumentEntity()
         ..uuid = uuid
         ..title = docJson['title'] as String
@@ -154,6 +182,10 @@ class RecoveryExportService {
         ..updatedAt = DateTime.parse(docJson['updatedAt'] as String)
         ..encryptedFilePath = savedPath ?? docJson['encryptedFilePath'] as String?
         ..encryptedThumbPath = docJson['encryptedThumbPath'] as String?
+        ..encryptedBackFilePath =
+            savedBackPath ?? docJson['encryptedBackFilePath'] as String?
+        ..encryptedBackThumbPath =
+            docJson['encryptedBackThumbPath'] as String?
         ..metadataJson = docJson['metadataJson'] as String?;
 
       await isarService.documentDao.insert(entity);

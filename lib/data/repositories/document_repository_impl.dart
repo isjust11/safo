@@ -7,6 +7,9 @@ import 'package:safo/core/security/field_encryption_service.dart';
 import 'package:safo/core/security/file_encryption_service.dart';
 import 'package:safo/data/local/isar_service.dart';
 import 'package:safo/data/local/schemas/document_entity.dart';
+import 'package:safo/domain/entities/document_metadata.dart';
+import 'package:safo/domain/entities/document_content_type.dart';
+import 'package:safo/domain/entities/document_side.dart';
 import 'package:safo/domain/entities/document_type.dart';
 import 'package:safo/domain/repositories/document_repository.dart';
 import 'package:uuid/uuid.dart';
@@ -27,22 +30,36 @@ class DocumentRepositoryImpl implements DocumentRepository {
   Future<DocumentEntity> create({
     required String title,
     required DocumentType type,
-    required Uint8List fileBytes,
+    required Uint8List frontBytes,
+    Uint8List? backBytes,
   }) async {
     final id = _uuid.v4();
-    final relativePath = '${AppConstants.vaultFilesDir}/$id.enc';
-    final savedPath =
-        await _fileEncryptionService.saveEncryptedFile(fileBytes, relativePath);
+    final frontPath = await _saveEncryptedImage(
+      frontBytes,
+      '${AppConstants.vaultFilesDir}/$id.enc',
+    );
+    final frontThumbPath = await _saveThumbnail(
+      frontBytes,
+      '${AppConstants.vaultThumbsDir}/${id}_thumb.enc',
+    );
 
-    final thumbBytes = await _generateThumbnail(fileBytes);
-    String? savedThumbPath;
-    if (thumbBytes != null) {
-      final thumbRelativePath = '${AppConstants.vaultThumbsDir}/${id}_thumb.enc';
-      savedThumbPath = await _fileEncryptionService.saveEncryptedFile(
-        thumbBytes,
-        thumbRelativePath,
+    String? backPath;
+    String? backThumbPath;
+    if (backBytes != null) {
+      backPath = await _saveEncryptedImage(
+        backBytes,
+        '${AppConstants.vaultFilesDir}/${id}_back.enc',
+      );
+      backThumbPath = await _saveThumbnail(
+        backBytes,
+        '${AppConstants.vaultThumbsDir}/${id}_back_thumb.enc',
       );
     }
+
+    final metadata = DocumentMetadata.detect(
+      front: frontBytes,
+      back: backBytes,
+    );
 
     final now = DateTime.now();
     final entity = DocumentEntity()
@@ -51,8 +68,13 @@ class DocumentRepositoryImpl implements DocumentRepository {
       ..type = type
       ..createdAt = now
       ..updatedAt = now
-      ..encryptedFilePath = savedPath
-      ..encryptedThumbPath = savedThumbPath;
+      ..encryptedFilePath = frontPath
+      ..encryptedThumbPath = frontThumbPath
+      ..encryptedBackFilePath = backPath
+      ..encryptedBackThumbPath = backThumbPath
+      ..metadataJson = _fieldEncryptionService.encryptString(
+        metadata.toJsonString(),
+      );
 
     final inserted = await _isarService.documentDao.insert(entity);
     return _decryptEntity(inserted);
@@ -69,16 +91,15 @@ class DocumentRepositoryImpl implements DocumentRepository {
     final entity = await _isarService.documentDao.getByUuid(uuid);
     if (entity == null) return;
 
-    final filePath = entity.encryptedFilePath;
-    if (filePath != null) {
-      final file = File(filePath);
+    for (final path in [
+      entity.encryptedFilePath,
+      entity.encryptedThumbPath,
+      entity.encryptedBackFilePath,
+      entity.encryptedBackThumbPath,
+    ]) {
+      if (path == null) continue;
+      final file = File(path);
       if (await file.exists()) await file.delete();
-    }
-
-    final thumbPath = entity.encryptedThumbPath;
-    if (thumbPath != null) {
-      final thumb = File(thumbPath);
-      if (await thumb.exists()) await thumb.delete();
     }
 
     await _isarService.documentDao.delete(uuid);
@@ -98,12 +119,21 @@ class DocumentRepositoryImpl implements DocumentRepository {
   }
 
   @override
-  Future<Uint8List> decryptFile(String uuid) async {
+  Future<Uint8List> decryptFile(
+    String uuid, {
+    DocumentSide side = DocumentSide.front,
+  }) async {
     final entity = await _isarService.documentDao.getByUuid(uuid);
-    if (entity == null || entity.encryptedFilePath == null) {
-      throw StateError('Document not found');
+    if (entity == null) throw StateError('Document not found');
+
+    final path = side == DocumentSide.front
+        ? entity.encryptedFilePath
+        : entity.encryptedBackFilePath;
+
+    if (path == null) {
+      throw StateError('Side ${side.name} not found');
     }
-    return _fileEncryptionService.readEncryptedFile(entity.encryptedFilePath!);
+    return _fileEncryptionService.readEncryptedFile(path);
   }
 
   @override
@@ -118,6 +148,36 @@ class DocumentRepositoryImpl implements DocumentRepository {
     }
   }
 
+  @override
+  Future<bool> hasBackSide(String uuid) async {
+    final entity = await _isarService.documentDao.getByUuid(uuid);
+    return entity?.encryptedBackFilePath != null;
+  }
+
+  @override
+  DocumentMetadata? parseMetadata(DocumentEntity entity) {
+    final json = entity.metadataJson;
+    if (json == null || json.isEmpty) return null;
+    try {
+      return DocumentMetadata.fromJsonString(json);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String> _saveEncryptedImage(
+    Uint8List bytes,
+    String relativePath,
+  ) {
+    return _fileEncryptionService.saveEncryptedFile(bytes, relativePath);
+  }
+
+  Future<String?> _saveThumbnail(Uint8List bytes, String relativePath) async {
+    final thumbBytes = await _generateThumbnail(bytes);
+    if (thumbBytes == null) return null;
+    return _fileEncryptionService.saveEncryptedFile(thumbBytes, relativePath);
+  }
+
   DocumentEntity _decryptEntity(DocumentEntity entity) {
     entity.title = _fieldEncryptionService.decryptString(entity.title);
     if (entity.metadataJson != null) {
@@ -128,6 +188,7 @@ class DocumentRepositoryImpl implements DocumentRepository {
   }
 
   Future<Uint8List?> _generateThumbnail(Uint8List fileBytes) async {
+    if (isPdfBytes(fileBytes)) return null;
     try {
       final decoded = img.decodeImage(fileBytes);
       if (decoded == null) return null;
