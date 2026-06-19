@@ -13,6 +13,7 @@ enum ScanStep {
   previewBoth,
   saving,
   done,
+  paywallRequired,
   error,
 }
 

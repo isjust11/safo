@@ -5,6 +5,7 @@ import 'package:safo/features/auth/cubit/auth_cubit.dart';
 import 'package:safo/features/vault/cubit/vault_cubit.dart';
 import 'package:safo/features/vault/cubit/vault_state.dart';
 import 'package:safo/features/vault/widgets/document_card_factory.dart';
+import 'package:safo/l10n/app_localizations.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 import 'package:safo/ui/theme/app_spacing.dart';
 import 'package:safo/ui/widgets/safo_scaffold.dart';
@@ -48,6 +49,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppBar(
       backgroundColor: Colors.transparent,
       title: Column(
@@ -59,7 +61,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Text(
-            'Vault của bạn',
+            l10n.myVault,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -99,14 +101,16 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
   }
 
   Widget _buildFab(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FloatingActionButton.extended(
       onPressed: () => _showAddDocumentSheet(context),
       icon: const Icon(Icons.add),
-      label: const Text('Thêm tài liệu'),
+      label: Text(l10n.addDocument),
     );
   }
 
   void _showAddDocumentSheet(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -130,10 +134,10 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
             ListTile(
               leading: const Icon(Icons.document_scanner_outlined,
                   color: AppColors.accent),
-              title: const Text('Quét tài liệu'),
-              subtitle: const Text(
-                'Dùng camera, tự căn chỉnh góc',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              title: Text(l10n.scanDocument),
+              subtitle: Text(
+                l10n.scanDocumentDesc,
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -143,10 +147,10 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
             ListTile(
               leading: const Icon(Icons.file_upload_outlined,
                   color: AppColors.accent),
-              title: const Text('Import từ file'),
-              subtitle: const Text(
-                'Ảnh JPG/PNG hoặc PDF từ thiết bị',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              title: Text(l10n.importFile),
+              subtitle: Text(
+                l10n.importFileDesc,
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -161,6 +165,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocBuilder<VaultCubit, VaultState>(
       builder: (context, state) {
         if (state is VaultLoading) {
@@ -171,7 +176,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
         if (state is VaultError) {
           return Center(
             child: Text(
-              'Lỗi: ${state.message}',
+              '${l10n.error}: ${state.message}',
               style: const TextStyle(color: AppColors.danger),
             ),
           );
@@ -196,6 +201,7 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screenPadding,
@@ -207,9 +213,9 @@ class _SearchBar extends StatelessWidget {
         controller: controller,
         autofocus: true,
         style: Theme.of(context).textTheme.bodyMedium,
-        decoration: const InputDecoration(
-          hintText: 'Tìm tài liệu...',
-          prefixIcon: Icon(Icons.search, color: AppColors.textSecondary),
+        decoration: InputDecoration(
+          hintText: l10n.searchHint,
+          prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
         ),
         onChanged: (q) => context.read<VaultCubit>().search(q),
       ),
@@ -224,6 +230,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -237,15 +244,15 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              hasQuery ? 'Không tìm thấy tài liệu' : 'Vault đang trống',
+              hasQuery ? l10n.noDocumentsFound : l10n.vaultEmpty,
               style: Theme.of(context).textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               hasQuery
-                  ? 'Thử từ khóa khác'
-                  : 'Nhấn nút Quét bên dưới để lưu\ngiấy tờ đầu tiên của bạn',
+                  ? l10n.tryAnotherKeyword
+                  : l10n.vaultEmptyDesc,
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
@@ -333,6 +340,7 @@ class _ContextMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -359,7 +367,7 @@ class _ContextMenu extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           ListTile(
             leading: const Icon(Icons.edit_outlined, color: AppColors.textPrimary),
-            title: const Text('Đổi tên'),
+            title: Text(l10n.rename),
             onTap: () {
               Navigator.pop(context);
               _showRenameDialog(context);
@@ -367,7 +375,7 @@ class _ContextMenu extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline, color: AppColors.danger),
-            title: const Text('Xóa', style: TextStyle(color: AppColors.danger)),
+            title: Text(l10n.delete, style: const TextStyle(color: AppColors.danger)),
             onTap: () {
               Navigator.pop(context);
               _confirmDelete(context);
@@ -380,21 +388,22 @@ class _ContextMenu extends StatelessWidget {
   }
 
   void _showRenameDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final ctrl = TextEditingController(text: title);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Đổi tên'),
+        title: Text(l10n.rename),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Tên tài liệu'),
+          decoration: InputDecoration(hintText: l10n.documentTitle),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Hủy'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () {
@@ -402,7 +411,7 @@ class _ContextMenu extends StatelessWidget {
               if (name.isNotEmpty) vaultCubit.renameDocument(uuid, name);
               Navigator.pop(ctx);
             },
-            child: const Text('Lưu'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -410,26 +419,27 @@ class _ContextMenu extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Xóa tài liệu?'),
+        title: Text(l10n.deleteConfirmTitle),
         content: Text(
-          'Tài liệu "$title" sẽ bị xóa vĩnh viễn.',
+          l10n.deleteConfirmDesc(title),
           style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Hủy'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () {
               vaultCubit.deleteDocument(uuid);
               Navigator.pop(ctx);
             },
-            child: const Text('Xóa', style: TextStyle(color: AppColors.danger)),
+            child: Text(l10n.delete, style: const TextStyle(color: AppColors.danger)),
           ),
         ],
       ),

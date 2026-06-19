@@ -30,11 +30,38 @@ import 'package:safo/features/scan/services/image_picker_scanner.dart';
 import 'package:safo/features/scan/services/ml_kit_document_scanner.dart';
 import 'package:safo/features/settings/cubit/settings_cubit.dart';
 import 'package:safo/features/vault/cubit/vault_cubit.dart';
+import 'package:safo/features/preferences/data/user_preferences_repository.dart';
+import 'package:safo/features/preferences/cubit/app_preferences_cubit.dart';
+import 'package:safo/features/subscription/domain/subscription_repository.dart';
+import 'package:safo/features/subscription/data/revenue_cat_subscription_repository.dart';
+import 'package:safo/core/subscription/feature_gate_service.dart';
+import 'package:safo/features/subscription/cubit/subscription_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final getIt = GetIt.instance;
 
 Future<void> configureDependencies() async {
+  // Shared preferences (needed synchronously in router/onboarding)
+  final prefs = await SharedPreferences.getInstance();
+  getIt.registerSingleton<SharedPreferences>(prefs);
+
+  // Preferences & Subscription core
+  getIt.registerLazySingleton<UserPreferencesRepository>(
+    () => UserPreferencesRepository(getIt<SharedPreferences>()),
+  );
+
+  getIt.registerLazySingleton(
+    () => AppPreferencesCubit(getIt<UserPreferencesRepository>()),
+  );
+
+  getIt.registerLazySingleton<SubscriptionRepository>(
+    () => RevenueCatSubscriptionRepository(getIt<SharedPreferences>()),
+  );
+
+  getIt.registerLazySingleton(
+    () => FeatureGateService(getIt<SubscriptionRepository>()),
+  );
+
   // Core
   getIt.registerLazySingleton(Pbkdf2Service.new);
   getIt.registerLazySingleton(AesService.new);
@@ -72,12 +99,9 @@ Future<void> configureDependencies() async {
       getIt<IsarService>(),
       getIt<FileEncryptionService>(),
       getIt<FieldEncryptionService>(),
+      getIt<FeatureGateService>(),
     ),
   );
-
-  // Shared preferences (needed synchronously in router/onboarding)
-  final prefs = await SharedPreferences.getInstance();
-  getIt.registerSingleton<SharedPreferences>(prefs);
 
   getIt.registerLazySingleton<DocumentImportService>(
     FilePickerImportService.new,
@@ -112,10 +136,13 @@ Future<void> configureDependencies() async {
       bundleBuilder: getIt<BackupBundleBuilder>(),
       bundleRestorer: getIt<BackupBundleRestorer>(),
       cloudProvider: getIt<CloudStorageProvider>(),
+      featureGate: getIt<FeatureGateService>(),
     ),
   );
 
-  getIt.registerLazySingleton(AutoBackupScheduler.new);
+  getIt.registerLazySingleton(
+    () => AutoBackupScheduler(getIt<SharedPreferences>()),
+  );
 
   // Feature cubits (registerFactory so each BlocProvider gets a fresh instance)
   getIt.registerFactory(
@@ -135,10 +162,22 @@ Future<void> configureDependencies() async {
   );
 
   getIt.registerFactory(
+    () => SubscriptionCubit(getIt<SubscriptionRepository>()),
+  );
+
+  getIt.registerFactory(
     () => SettingsCubit(
       getIt<SharedPreferences>(),
       getIt<KeySessionManager>(),
       getIt<SecureStorageService>(),
+      getIt<BiometricKeyService>(),
+      getIt<SubscriptionRepository>(),
+      getIt<FeatureGateService>(),
+      getIt<AutoBackupScheduler>(),
     ),
   );
+}
+
+Future<void> initializeSubscriptions() async {
+  await getIt<SubscriptionRepository>().initialize();
 }

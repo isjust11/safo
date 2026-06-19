@@ -5,6 +5,7 @@ import 'package:safo/features/auth/cubit/auth_cubit.dart';
 import 'package:safo/features/auth/cubit/auth_state.dart';
 import 'package:safo/features/auth/widgets/biometric_unlock_button.dart';
 import 'package:safo/features/auth/widgets/pin_input_widget.dart';
+import 'package:safo/l10n/app_localizations.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 
 class UnlockPinScreen extends StatefulWidget {
@@ -39,6 +40,7 @@ class _UnlockPinScreenState extends State<UnlockPinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -46,32 +48,42 @@ class _UnlockPinScreenState extends State<UnlockPinScreen> {
           child: BlocBuilder<AuthCubit, AuthUiState>(
             builder: (context, state) {
               final lockout = state.lockoutUntil;
-              final lockedOut = lockout != null && DateTime.now().isBefore(lockout);
+              final lockedOut =
+                  lockout != null && DateTime.now().isBefore(lockout);
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 48),
                   Text(
-                    'Unlock vault',
+                    l10n.unlockVault,
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.enterPinOrBiometric,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 32),
                   if (state.biometricEnabled)
-                    BiometricUnlockButton(
-                      isLoading: state.isLoading,
-                      onPressed: () async {
-                        final success = await context.read<AuthCubit>().unlockWithBiometric();
-                        if (success && context.mounted) {
-                          context.go('/vault');
-                        }
-                      },
+                    Center(
+                      child: BiometricUnlockButton(
+                        isLoading: state.isLoading,
+                        onPressed: () async {
+                          final success =
+                              await context.read<AuthCubit>().unlockWithBiometric();
+                          if (success && context.mounted) {
+                            context.go('/vault');
+                          }
+                        },
+                      ),
                     ),
                   const Spacer(),
                   if (lockedOut)
                     Text(
-                      'Locked until ${lockout.toLocal()}',
+                      l10n.lockoutMessage(lockout.toLocal().toString().split('.')[0]),
                       style: const TextStyle(color: AppColors.error),
                       textAlign: TextAlign.center,
                     )
@@ -83,7 +95,9 @@ class _UnlockPinScreenState extends State<UnlockPinScreen> {
                   const Spacer(),
                   if (state.errorMessage != null)
                     Text(
-                      state.errorMessage!,
+                      state.errorMessage == 'Incorrect PIN'
+                          ? l10n.incorrectPin
+                          : state.errorMessage!,
                       style: const TextStyle(color: AppColors.error),
                       textAlign: TextAlign.center,
                     ),

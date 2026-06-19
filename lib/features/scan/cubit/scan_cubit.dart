@@ -9,6 +9,7 @@ import 'package:safo/features/scan/domain/capture_mode.dart';
 import 'package:safo/features/scan/domain/document_import_service.dart';
 import 'package:safo/features/scan/domain/document_scanner_service.dart';
 import 'package:safo/features/scan/services/file_picker_import_service.dart';
+import 'package:safo/domain/exceptions/document_limit_exception.dart';
 
 class ScanCubit extends Cubit<ScanState> {
   ScanCubit(
@@ -192,6 +193,8 @@ class ScanCubit extends Cubit<ScanState> {
       );
       HapticFeedback.lightImpact();
       emit(state.copyWith(step: ScanStep.done));
+    } on DocumentLimitException {
+      emit(state.copyWith(step: ScanStep.paywallRequired));
     } catch (e) {
       emit(state.copyWith(
         step: ScanStep.error,
@@ -202,6 +205,13 @@ class ScanCubit extends Cubit<ScanState> {
 
   void reset() {
     emit(const ScanState());
+  }
+
+  void resetPaywallGate() {
+    final step = state.requiresTwoSides && state.backBytes != null
+        ? ScanStep.previewBoth
+        : ScanStep.previewFront;
+    emit(state.copyWith(step: step));
   }
 
   String _fileNameWithoutExtension(String name) {

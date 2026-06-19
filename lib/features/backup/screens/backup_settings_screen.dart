@@ -5,6 +5,7 @@ import 'package:safo/features/auth/cubit/auth_cubit.dart';
 import 'package:safo/features/backup/cubit/backup_cubit.dart';
 import 'package:safo/features/backup/cubit/backup_state.dart';
 import 'package:safo/features/backup/domain/entities/backup_metadata.dart';
+import 'package:safo/features/subscription/cubit/subscription_cubit.dart';
 import 'package:safo/features/vault/cubit/vault_cubit.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 import 'package:safo/ui/theme/app_spacing.dart';
@@ -21,7 +22,14 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<BackupCubit>().load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final isPremium = context.read<SubscriptionCubit>().state.isPremium;
+      if (!isPremium) {
+        context.push('/paywall');
+        return;
+      }
+      context.read<BackupCubit>().load();
+    });
   }
 
   @override
@@ -47,9 +55,14 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
             }
           }
           if (state.status == BackupStatus.error && state.errorMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.errorMessage!)),
-            );
+            final msg = state.errorMessage!;
+            if (msg.contains('Premium')) {
+              context.push('/paywall');
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(msg)),
+              );
+            }
           }
         },
         builder: (context, state) {
@@ -103,23 +116,37 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
         backgroundColor: AppColors.surface,
         title: const Text('Khôi phục thành công'),
         content: const Text(
-          'Vault đã được khôi phục. Bạn có thể bật lại sinh trắc học '
-          'trong Cài đặt khi tính năng sẵn sàng.',
+          'Vault đã được khôi phục trên thiết bị này.\n'
+          'Bật sinh trắc học để mở khóa nhanh hơn?',
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.read<BackupCubit>().dismissBiometricPrompt();
-              context.read<VaultCubit>().watchDocuments();
-              context.read<AuthCubit>().initialize();
-              context.go('/vault');
-            },
-            child: const Text('Về Kho tài liệu'),
+            onPressed: () => _finishRestore(context, ctx, enableBiometric: false),
+            child: const Text('Bỏ qua'),
+          ),
+          TextButton(
+            onPressed: () => _finishRestore(context, ctx, enableBiometric: true),
+            child: const Text('Bật sinh trắc học'),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _finishRestore(
+    BuildContext context,
+    BuildContext dialogCtx, {
+    required bool enableBiometric,
+  }) async {
+    Navigator.pop(dialogCtx);
+    if (enableBiometric) {
+      await context.read<AuthCubit>().enableBiometricAfterSetup();
+    }
+    if (!context.mounted) return;
+    context.read<BackupCubit>().dismissBiometricPrompt();
+    context.read<VaultCubit>().watchDocuments();
+    await context.read<AuthCubit>().initialize();
+    if (context.mounted) context.go('/vault');
   }
 }
 

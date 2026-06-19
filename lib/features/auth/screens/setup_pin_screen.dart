@@ -5,6 +5,7 @@ import 'package:safo/core/security/auth_state.dart' as core;
 import 'package:safo/features/auth/cubit/auth_cubit.dart';
 import 'package:safo/features/auth/cubit/auth_state.dart';
 import 'package:safo/features/auth/widgets/pin_input_widget.dart';
+import 'package:safo/l10n/app_localizations.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 
 class SetupPinScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
   bool _confirmStep = false;
 
   Future<void> _onPinEntered(String pin) async {
+    final l10n = AppLocalizations.of(context);
     if (!_confirmStep) {
       setState(() {
         _firstPin = pin;
@@ -29,7 +31,7 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
 
     if (pin != _firstPin) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('PINs do not match. Try again.')),
+        SnackBar(content: Text(l10n.pinMismatch)),
       );
       setState(() {
         _firstPin = null;
@@ -44,13 +46,18 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
       final useBio = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Enable biometrics?'),
-          content: const Text(
-            'Use Face ID or fingerprint for quick unlock. You can still use your PIN on other devices.',
-          ),
+          backgroundColor: AppColors.surface,
+          title: Text(l10n.enableBiometricTitle),
+          content: Text(l10n.enableBiometricDesc),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Skip')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enable')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.skip),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.enable),
+            ),
           ],
         ),
       );
@@ -67,6 +74,7 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -78,13 +86,13 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
                 children: [
                   const SizedBox(height: 48),
                   Text(
-                    _confirmStep ? 'Confirm your PIN' : 'Create a PIN',
+                    _confirmStep ? l10n.confirmPin : l10n.createPin,
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Your PIN protects cloud backup. Biometrics only unlock on this device.',
+                    l10n.pinDesc,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
                     textAlign: TextAlign.center,
                   ),

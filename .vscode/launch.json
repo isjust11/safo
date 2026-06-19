@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "safo (dev — chưa cần RevenueCat)",
+      "request": "launch",
+      "type": "dart"
+    },
+    {
+      "name": "safo (dev premium ngay)",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": [
+        "--dart-define=SAFO_DEV_PREMIUM=true"
+      ]
+    },
+    {
+      "name": "safo (RevenueCat sandbox)",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": [
+        "--dart-define=REVENUECAT_ANDROID_KEY=goog_REPLACE_ME",
+        "--dart-define=REVENUECAT_IOS_KEY=appl_REPLACE_ME"
+      ]
+    }
+  ]
+}

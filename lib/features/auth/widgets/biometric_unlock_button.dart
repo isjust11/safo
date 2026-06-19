@@ -13,15 +13,43 @@ class BiometricUnlockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: isLoading ? null : onPressed,
-      icon: const Icon(Icons.fingerprint, color: AppColors.primary),
-      label: const Text('Unlock with biometrics'),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.onBackground,
-        side: const BorderSide(color: AppColors.primary),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      ),
+    return Column(
+      children: [
+        Material(
+          color: AppColors.surface,
+          shape: const CircleBorder(
+            side: BorderSide(color: AppColors.accent, width: 1.5),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: isLoading ? null : onPressed,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: isLoading
+                  ? const SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.accent,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.fingerprint,
+                      size: 40,
+                      color: AppColors.accent,
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Mở khóa bằng sinh trắc học',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+        ),
+      ],
     );
   }
 }

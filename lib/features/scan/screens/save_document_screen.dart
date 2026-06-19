@@ -56,6 +56,17 @@ class _SaveDocumentScreenState extends State<SaveDocumentScreen> {
           );
           context.go('/vault');
         }
+        if (state.step == ScanStep.paywallRequired) {
+          context.push('/paywall').then((purchased) {
+            if (purchased == true && context.mounted) {
+              context.read<ScanCubit>().saveDocument(
+                    title: _titleController.text.trim(),
+                  );
+            } else if (context.mounted) {
+              context.read<ScanCubit>().resetPaywallGate();
+            }
+          });
+        }
       },
       child: SafeFolioScaffold(
         appBar: AppBar(

@@ -3,6 +3,7 @@ import 'package:safo/features/backup/cubit/backup_state.dart';
 import 'package:safo/features/backup/domain/entities/backup_metadata.dart';
 import 'package:safo/features/backup/domain/backup_repository.dart';
 import 'package:safo/features/backup/domain/cloud_storage_provider.dart';
+import 'package:safo/domain/exceptions/premium_required_exception.dart';
 
 class BackupCubit extends Cubit<BackupState> {
   BackupCubit(this._repository) : super(const BackupState());
@@ -124,6 +125,9 @@ class BackupCubit extends Cubit<BackupState> {
   String _friendlyError(Object e) {
     if (e is CloudStorageException) return e.message;
     if (e is FormatException) return e.message;
+    if (e is PremiumRequiredException) {
+      return 'Tính năng này cần Safe Folio Premium.';
+    }
     if (e is StateError) return e.message;
     return 'Không thể hoàn tất thao tác sao lưu.';
   }

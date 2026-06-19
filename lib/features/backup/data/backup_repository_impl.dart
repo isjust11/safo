@@ -1,4 +1,6 @@
 import 'package:safo/core/constants/app_constants.dart';
+import 'package:safo/core/subscription/feature_gate_service.dart';
+import 'package:safo/domain/exceptions/premium_required_exception.dart';
 import 'package:safo/core/security/key_session_manager.dart';
 import 'package:safo/data/local/dao/app_settings_dao.dart';
 import 'package:safo/data/local/isar_service.dart';
@@ -16,17 +18,20 @@ class BackupRepositoryImpl implements BackupRepository {
     required BackupBundleBuilder bundleBuilder,
     required BackupBundleRestorer bundleRestorer,
     required CloudStorageProvider cloudProvider,
+    required FeatureGateService featureGate,
   })  : _keySessionManager = keySessionManager,
         _isarService = isarService,
         _bundleBuilder = bundleBuilder,
         _bundleRestorer = bundleRestorer,
-        _cloudProvider = cloudProvider;
+        _cloudProvider = cloudProvider,
+        _featureGate = featureGate;
 
   final KeySessionManager _keySessionManager;
   final IsarService _isarService;
   final BackupBundleBuilder _bundleBuilder;
   final BackupBundleRestorer _bundleRestorer;
   final CloudStorageProvider _cloudProvider;
+  final FeatureGateService _featureGate;
 
   AppSettingsDao? get _settingsDao =>
       _isarService.isOpen ? _isarService.appSettingsDao : null;
@@ -49,6 +54,9 @@ class BackupRepositoryImpl implements BackupRepository {
 
   @override
   Future<void> backupNow({void Function(double progress)? onProgress}) async {
+    if (!await _featureGate.canUseCloudBackup()) {
+      throw const PremiumRequiredException('Cloud backup');
+    }
     if (!_keySessionManager.isUnlocked) {
       throw StateError('Vault must be unlocked to backup');
     }
@@ -77,6 +85,9 @@ class BackupRepositoryImpl implements BackupRepository {
     required String pin,
     void Function(double progress)? onProgress,
   }) async {
+    if (!await _featureGate.canUseCloudBackup()) {
+      throw const PremiumRequiredException('Cloud restore');
+    }
     onProgress?.call(0.1);
     final bytes = await _cloudProvider.downloadLatest();
     if (bytes == null) {

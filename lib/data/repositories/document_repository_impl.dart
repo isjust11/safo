@@ -13,17 +13,21 @@ import 'package:safo/domain/entities/document_side.dart';
 import 'package:safo/domain/entities/document_type.dart';
 import 'package:safo/domain/repositories/document_repository.dart';
 import 'package:uuid/uuid.dart';
+import 'package:safo/core/subscription/feature_gate_service.dart';
+import 'package:safo/domain/exceptions/document_limit_exception.dart';
 
 class DocumentRepositoryImpl implements DocumentRepository {
   DocumentRepositoryImpl(
     this._isarService,
     this._fileEncryptionService,
     this._fieldEncryptionService,
+    this._featureGate,
   );
 
   final IsarService _isarService;
   final FileEncryptionService _fileEncryptionService;
   final FieldEncryptionService _fieldEncryptionService;
+  final FeatureGateService _featureGate;
   final _uuid = const Uuid();
 
   @override
@@ -33,6 +37,11 @@ class DocumentRepositoryImpl implements DocumentRepository {
     required Uint8List frontBytes,
     Uint8List? backBytes,
   }) async {
+    final count = (await _isarService.documentDao.getAll()).length;
+    if (!await _featureGate.canAddDocument(count)) {
+      throw const DocumentLimitException();
+    }
+
     final id = _uuid.v4();
     final frontPath = await _saveEncryptedImage(
       frontBytes,

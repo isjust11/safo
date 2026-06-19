@@ -116,6 +116,11 @@ class AuthCubit extends Cubit<AuthUiState> {
     emit(state.copyWith(biometricEnabled: true));
   }
 
+  Future<void> disableBiometric() async {
+    await _biometricKeyService.deleteBiometricWrap();
+    emit(state.copyWith(biometricEnabled: false));
+  }
+
   Future<void> wipeAll() async {
     emit(state.copyWith(isLoading: true, clearError: true));
     await _keySessionManager.wipeVaultData();

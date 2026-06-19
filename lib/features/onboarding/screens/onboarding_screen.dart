@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:safo/di/injection.dart';
+import 'package:safo/l10n/app_localizations.dart';
 import 'package:safo/ui/theme/app_colors.dart';
 import 'package:safo/ui/theme/app_spacing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,29 +17,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pageController = PageController();
   int _currentPage = 0;
 
-  static const _slides = [
-    _SlideData(
-      icon: Icons.shield_outlined,
-      accentColor: AppColors.accent,
-      title: 'Bảo mật tuyệt đối',
-      subtitle:
-          'Dữ liệu được mã hóa AES-256 ngay trên máy bạn.\nKhông có server, không có rủi ro rò rỉ.',
-    ),
-    _SlideData(
-      icon: Icons.document_scanner_outlined,
-      accentColor: AppColors.accentGold,
-      title: 'Quét trong vài giây',
-      subtitle:
-          'Chụp CCCD, bằng lái, hộ chiếu bằng camera.\nML Kit tự động căn chỉnh và làm phẳng ảnh.',
-    ),
-    _SlideData(
-      icon: Icons.cloud_off_outlined,
-      accentColor: AppColors.textSecondary,
-      title: 'Sao lưu ẩn danh',
-      subtitle:
-          'Sao lưu lên cloud chỉ là blob mã hóa.\nChúng tôi không thể đọc dữ liệu của bạn.\n(Tính năng sắp ra mắt)',
-    ),
-  ];
+  List<_SlideData> _getSlides(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      _SlideData(
+        icon: Icons.shield_outlined,
+        accentColor: AppColors.accent,
+        title: l10n.onboardingSlide1Title,
+        subtitle: l10n.onboardingSlide1Subtitle,
+      ),
+      _SlideData(
+        icon: Icons.document_scanner_outlined,
+        accentColor: AppColors.accentGold,
+        title: l10n.onboardingSlide2Title,
+        subtitle: l10n.onboardingSlide2Subtitle,
+      ),
+      _SlideData(
+        icon: Icons.cloud_off_outlined,
+        accentColor: AppColors.textSecondary,
+        title: l10n.onboardingSlide3Title,
+        subtitle: l10n.onboardingSlide3Subtitle,
+      ),
+    ];
+  }
 
   @override
   void dispose() {
@@ -48,6 +49,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final slides = _getSlides(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -57,19 +60,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: _slides.length,
+                itemCount: slides.length,
                 onPageChanged: (i) => setState(() => _currentPage = i),
                 itemBuilder: (context, index) =>
-                    _SlidePage(data: _slides[index]),
+                    _SlidePage(data: slides[index]),
               ),
             ),
             _DotsIndicator(
-              count: _slides.length,
+              count: slides.length,
               current: _currentPage,
             ),
             const SizedBox(height: AppSpacing.lg),
             _NavigationButtons(
-              isLast: _currentPage == _slides.length - 1,
+              isLast: _currentPage == slides.length - 1,
               onNext: _nextPage,
               onDone: _finish,
             ),
@@ -101,13 +104,14 @@ class _SkipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton(
         onPressed: onSkip,
-        child: const Text(
-          'Bỏ qua',
-          style: TextStyle(color: AppColors.textSecondary),
+        child: Text(
+          l10n.skip,
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
       ),
     );
@@ -200,13 +204,14 @@ class _NavigationButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton(
           onPressed: isLast ? onDone : onNext,
-          child: Text(isLast ? 'Bắt đầu ngay' : 'Tiếp tục'),
+          child: Text(isLast ? l10n.getStarted : l10n.continueText),
         ),
       ),
     );
